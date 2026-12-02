@@ -46,14 +46,6 @@ jobs:
       - name: Test server
         run: uv run pytest -q
 
-      - name: Install terminal dependencies
-        working-directory: terminal
-        run: uv sync --frozen
-
-      - name: Test terminal
-        working-directory: terminal
-        run: uv run pytest -q
-
   deploy:
     needs: build-image
     runs-on: ubuntu-latest

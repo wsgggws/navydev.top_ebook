@@ -28,7 +28,7 @@ def test_obvious_cli_user_agents_cannot_open_the_web_app(settings, engine):
     assert "default-src 'self'" in allowed.headers["content-security-policy"]
 
 
-def test_public_api_allows_browser_terminal_and_admin_cli(settings, engine):
+def test_public_api_allows_browser_and_authenticated_cli(settings, engine):
     client = secured_client(settings, engine)
 
     assert client.get(
@@ -40,6 +40,9 @@ def test_public_api_allows_browser_terminal_and_admin_cli(settings, engine):
             "user-agent": "python-httpx/1.0",
             "X-Lector-Client": "terminal",
         },
+    ).status_code == 403
+    assert client.get(
+        "/api/v1/books", headers={"user-agent": "Mozilla/5.0"}
     ).status_code == 200
     assert client.get(
         "/api/v1/books",
@@ -78,7 +81,7 @@ def test_public_host_without_a_token_allows_reads_but_disables_admin(
             "User-Agent": "python-httpx/1.0",
             "X-Lector-Client": "terminal",
         },
-    ).status_code == 200
+    ).status_code == 403
 
     upload = client.post(
         "/api/v1/books",

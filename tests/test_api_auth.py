@@ -48,7 +48,7 @@ def test_upload_still_needs_the_admin_token(client_for, epub2_bytes: bytes):
 
 
 def test_a_reader_token_may_not_upload(client_for, epub2_bytes: bytes):
-    """终端端只读：reader 令牌不能往书架里加书。"""
+    """reader 令牌不能往书架里加书。"""
     client = client_for("secret:reader")
     headers = {"Authorization": "Bearer secret"}
     response = client.post(

@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 TtsState = Literal["pending", "partial", "ready", "failed"]
 Granularity = Literal["word", "sentence"]
-UpdatedBy = Literal["web", "terminal", "api"]
+UpdatedBy = Literal["web", "api"]
 BlockType = Literal["p", "h1", "h2", "h3", "h4", "h5", "h6", "li", "blockquote", "img", "hr", "pre"]
 
 

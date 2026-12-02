@@ -3,14 +3,14 @@
 #   make book books/my.epub          造一本书（或把已有的 EPUB 收进书架）
 #   make book BOOK="路径 带空格.epub"  路径里有空格时用这种写法
 #   make import BOOK=books/x.epub    只把已有的 EPUB 送进服务端
-#   make test / server / terminal / dev / clean
+#   make test / server / dev / clean
 
 UV ?= uv
 BOOK ?= books/book.epub
 URL ?= http://127.0.0.1:8000
 
 .DEFAULT_GOAL := help
-.PHONY: help book import test server terminal dev clean lock reinstall docker-build docker-run docker-release docker-stop docker-status docker-logs
+.PHONY: help book import test server dev clean lock reinstall docker-build docker-run docker-release docker-stop docker-status docker-logs
 
 help:  ## 显示这份清单
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
@@ -39,16 +39,12 @@ books/%.epub:
 	   echo "make: 未知目标 '$@'（make help 看可用目标）"; \
 	 fi
 
-test:  ## 跑测试（服务端 + 终端端）
+test:  ## 跑测试（网页工具函数 + 服务端）
 	@node --test web/js/util.test.mjs
 	@$(UV) run pytest -q
-	@cd terminal && $(UV) run pytest -q
 
 server:  ## 起服务端
 	@$(UV) run lector-server
-
-terminal:  ## 起终端端（在 terminal/ 这个独立项目里）
-	@cd terminal && $(UV) run lector
 
 dev:  ## 起带热重载的服务端
 	@$(UV) run uvicorn lector.web:app --reload --port 8000

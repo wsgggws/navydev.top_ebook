@@ -301,7 +301,7 @@ def main() -> None:
     sync_seed_books(app.state.ctx.store, settings.seed_books_dir)
     if not settings.token and settings.host not in ("127.0.0.1", "localhost", "::1"):
         logger.warning(
-            "LECTOR_TOKEN 未设置：阅读和终端访问正常，管理写接口已禁用；"
+            "LECTOR_TOKEN 未设置：网页阅读正常，管理写接口已禁用；"
             "书籍由仓库 books/ 在启动时导入。监听地址：%s。",
             settings.host,
         )

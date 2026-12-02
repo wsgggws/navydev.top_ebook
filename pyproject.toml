@@ -20,9 +20,6 @@ lector-server = "lector.web:main"
 dev = [
     "pytest>=8.0",
     "httpx>=0.27",
-    # 终端端是独立项目（terminal/），这里只在开发期引入，好让终端的
-    # 集成测试能在服务端旁边跑起来。运行时两者互不依赖。
-    "lector-tui @ file:///${PROJECT_ROOT}/terminal",
 ]
 
 [build-system]
@@ -31,7 +28,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-# 服务端一个包；终端端在 terminal/，是另一个项目。
+# 服务端 Python 包；网页资源随容器发布。
 packages = ["lector"]
 
 [tool.pytest.ini_options]

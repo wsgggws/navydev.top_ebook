@@ -63,7 +63,7 @@ def test_repeated_write_keeps_the_timestamp(client, epub2_bytes: bytes):
     assert first["updated_at"] == second["updated_at"]
 
 
-def test_terminal_can_take_over(client, epub2_bytes: bytes):
+def test_api_can_update_progress(client, epub2_bytes: bytes):
     book_id, sentence_id = setup(client, epub2_bytes)
     client.put(
         f"/api/v1/books/{book_id}/progress",
@@ -73,9 +73,34 @@ def test_terminal_can_take_over(client, epub2_bytes: bytes):
     payload = client.put(
         f"/api/v1/books/{book_id}/progress",
         json={"chapter_id": "c0", "sentence_id": sentence_id},
-        headers={"X-Lector-Client": "terminal"},
+        headers={"X-Lector-Client": "api"},
     ).json()
-    assert payload["updated_by"] == "terminal"
+    assert payload["updated_by"] == "api"
+
+
+def test_unknown_progress_source_is_readable(client, epub2_bytes: bytes):
+    book_id, sentence_id = setup(client, epub2_bytes)
+    response = client.put(
+        f"/api/v1/books/{book_id}/progress",
+        json={"chapter_id": "c0", "sentence_id": sentence_id},
+        headers={"X-Lector-Client": "unknown"},
+    )
+    assert response.status_code == 200
+    assert response.json()["updated_by"] == "api"
+
+    # Existing records may contain a source no longer supported by the API.
+    with client.app.state.ctx.db.write() as conn:
+        conn.execute(
+            "UPDATE progress SET updated_by = ? WHERE book_id = ?",
+            ("legacy-client", book_id),
+        )
+    for path in (f"/api/v1/books/{book_id}/progress", f"/api/v1/books/{book_id}"):
+        read = client.get(path)
+        assert read.status_code == 200
+        payload = read.json()
+        progress = payload["progress"] if "progress" in payload else payload
+        assert progress["updated_by"] == "api"
+        assert progress["cursor"]["sentence_id"] == sentence_id
 
 
 def test_short_code_round_trip(client, epub2_bytes: bytes):

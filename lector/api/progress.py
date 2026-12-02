@@ -1,4 +1,4 @@
-"""Reading progress — the shared hand-off point between web and terminal."""
+"""Optional server-side progress and stateless cursor percentages."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ def read_progress(ctx: AppContext, book_id: str) -> Progress:
         cursor=cursor,
         percent=row["percent"],
         updated_at=row["updated_at"],
-        updated_by=row["updated_by"],
+        updated_by="web" if row["updated_by"] == "web" else "api",
         device_label=row["device_label"],
     )
 
@@ -53,7 +53,7 @@ async def get_percent(
 ) -> dict:
     """全书百分比 —— 纯粹的换算，服务端不记任何东西。
 
-    内置客户端各自在本地存位置，只拿这个接口把游标换算成进度条的百分比。
+    网页在浏览器本地存位置，只拿这个接口把游标换算成进度条的百分比。
     """
     ctx = get_context(request)
     if ctx.store.get_book(book_id) is None:
@@ -154,6 +154,6 @@ async def write_progress(
 def _source_of(request: Request) -> str:
     """Who is writing the progress."""
     header = request.headers.get("x-lector-client")
-    if header in ("web", "terminal", "api"):
+    if header in ("web", "api"):
         return header
     return "api"

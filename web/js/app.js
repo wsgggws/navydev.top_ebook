@@ -400,7 +400,7 @@ async function openBook(bookId, { chapterId = null, fromRoute = false } = {}) {
 
     await loadVoices();
     applySettings();
-    // 位置只认本地这一份：网页与终端各记各的，互不影响。
+    // 从当前浏览器恢复这本书的阅读位置。
     const local = state.prefsFor(bookId).position;
     const sameChapter = local && (!chapterId || local.chapter_id === chapterId);
     const target = chapterId
@@ -554,8 +554,7 @@ async function loadTimeline(chapterId) {
 /**
  * 位置只记在浏览器本地。
  *
- * 网页与终端是两套独立的阅读器：在终端读到哪，不会把网页顶走，
- * 反之亦然。服务端只帮忙把游标换算成百分比，不存位置。
+ * 服务端只帮忙把游标换算成百分比，不存位置。
  */
 function rememberPosition(cursor) {
   if (!state.book) return;

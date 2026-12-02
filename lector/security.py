@@ -47,15 +47,13 @@ def install_security(app: FastAPI) -> None:
             cli_client = not user_agent or _CLI_USER_AGENT.search(user_agent)
             relative = _relative_path(path, settings.base_path)
             is_health = relative == "/api/v1/health"
-            is_terminal = request.headers.get("x-lector-client") == "terminal"
             if (
                 cli_client
                 and not is_health
-                and not is_terminal
                 and not _has_valid_token(request)
             ):
                 return _secure_response(
-                    _blocked("该入口只允许浏览器或官方客户端访问", "BROWSER_ONLY"),
+                    _blocked("该入口只允许浏览器访问", "BROWSER_ONLY"),
                     request,
                 )
 

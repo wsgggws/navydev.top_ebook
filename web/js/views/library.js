@@ -156,7 +156,7 @@ export class LibraryView {
         el('span', { class: 'card-progress' }, [
           el('span', {
             class: 'card-progress-fill',
-            // 进度是这一端自己记的，不和服务端也不和终端共享。
+            // 进度保存在当前浏览器，不与服务端共享。
             style: `width:${percent}%`,
           }),
         ]),

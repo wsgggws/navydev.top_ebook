@@ -26,13 +26,6 @@ share/python-wheels/
 *.egg
 MANIFEST
 
-# PyInstaller
-#   Usually these files are written by a python script from a template
-#   before PyInstaller builds the exe, so as to inject date/other infos into it.
-*.manifest
-*.spec
-!terminal/packaging/*.spec
-
 # Installer logs
 pip-log.txt
 pip-delete-this-directory.txt
@@ -219,10 +212,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
-
-# PyInstaller 构建产物与烘焙进去的版本号
-terminal/lector_tui/_build_info.py
-terminal/dist/
 
 # Lector 运行时数据
 data/

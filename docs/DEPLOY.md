@@ -28,7 +28,7 @@
 | `SSH_USER` | 部署用的 SSH 用户 |
 | `SSH_PRIVATE_KEY` | 该用户对应私钥文件的**完整内容** |
 
-线上服务默认不配置 `LECTOR_TOKEN`。阅读、搜索和终端访问公开；上传、删除、
+线上服务默认不配置 `LECTOR_TOKEN`。网页阅读和搜索公开；上传、删除、
 音频预热/清理等管理写接口在公网 Host 下禁用，书籍通过仓库的 `books/` 发布。
 
 `SSH_PRIVATE_KEY` 不是 `.pub` 公钥。要复制私钥文件的完整内容，包括：
@@ -66,10 +66,11 @@ chmod 600 ~/.ssh/navydev_top_ebook_deploy
 
 1. 固定 Python 3.12；
 2. `pip install uv`；
-3. 根项目 `uv sync --frozen` 并运行服务端测试；
-4. `terminal/` 独立 `uv sync --frozen` 并运行终端测试。
+3. 根项目 `uv sync --frozen`；
+4. 运行 `node --test web/js/util.test.mjs` 检查网页工具函数；
+5. 运行 `uv run pytest -q` 检查服务端。
 
-两个项目仍然各有自己的 `pyproject.toml` 与 `uv.lock`。
+项目通过根目录的 `pyproject.toml` 与 `uv.lock` 管理依赖。
 
 ## 4. GitHub Actions CD
 
@@ -81,7 +82,7 @@ chmod 600 ~/.ssh/navydev_top_ebook_deploy
 
 发布流程：
 
-1. 在 GitHub runner 重跑服务端与终端测试；
+1. 在 GitHub runner 重跑服务端与网页工具函数测试；
 2. 打包源码、`books/*.epub`、`Dockerfile`、`docker-compose.yml` 和 `Makefile`；
 3. 通过 SCP 上传到 `~/deploy/navydev.top_ebook-staging-<sha>/`；
 4. 在服务器解包到 `~/deploy/navydev.top_ebook/releases/<sha>/`；
@@ -305,21 +306,7 @@ location /ebook/ {
 HTTP/2 使用 nginx 1.18 支持的 `listen 443 ssl http2;`。音频与上传接口有单独的
 较长超时；静态 CSS/JS 在 nginx 层缓存。
 
-## 9. 终端连接线上服务
-
-终端只读，不提供上传、删除或缓存管理入口：
-
-```bash
-cd terminal
-uv sync
-LECTOR_URL=https://navydev.top/ebook \
-uv run lector
-```
-
-终端自己的阅读位置保存在 `~/.config/lector/progress.json`，与网页端
-`localStorage` 完全独立。
-
-## 10. 注意事项
+## 9. 注意事项
 
 - 阅读接口公开；线上未配置 `LECTOR_TOKEN` 时管理写接口禁用，书籍通过仓库发布。
 - 上传上限 50MB，nginx 的 `client_max_body_size` 要留出余量。

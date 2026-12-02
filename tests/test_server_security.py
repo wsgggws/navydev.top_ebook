@@ -382,10 +382,10 @@ def test_default_cached_audio_works_without_voice_service(client, epub2_bytes, e
     ("", None, "ADMIN_DISABLED"),
     (":admin", "", "ADMIN_DISABLED"),
 ])
-def test_admin_permissions_survive_terminal_headers(settings, engine, epub2_bytes, endpoint, token, provided, code):
+def test_admin_permissions_ignore_client_identity(settings, engine, epub2_bytes, endpoint, token, provided, code):
     client = make_client(settings, engine, peer="203.0.113.9", token=token)
     book_id = client.app.state.ctx.store.ingest(epub2_bytes).book.book_id
-    headers = {"Host": "reader.example", "Origin": "http://reader.example", "X-Lector-Client": "terminal"}
+    headers = {"Host": "reader.example", "Origin": "http://reader.example", "X-Lector-Client": "web"}
     if provided is not None:
         headers["Authorization"] = f"Bearer {provided}"
     response = client.request(
@@ -421,6 +421,6 @@ def test_trusted_proxy_uses_verified_client_instead_of_leftmost_forwarded_ip(set
     app.state.ctx.limiter.check("read", "203.0.113.9", 1)
     response = proxied.get(
         "/api/v1/books",
-        headers={"X-Lector-Client": "terminal", "X-Forwarded-For": "198.51.100.8, 203.0.113.9"},
+        headers={"User-Agent": "Mozilla/5.0", "X-Forwarded-For": "198.51.100.8, 203.0.113.9"},
     )
     assert response.status_code == 429

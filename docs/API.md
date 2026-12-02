@@ -60,7 +60,7 @@
 | 503 | `TTS_UNAVAILABLE` | TTS 引擎不可用或正在冷启动 | 降级为纯阅读模式，提示重试 |
 | 504 | `TTS_TIMEOUT` | 单句合成超时 | 该句标记失败，其余可读 |
 
-### 0.4 线上部署与终端接入
+### 0.4 线上部署与访问
 
 书籍、章节、搜索、封面、音频等阅读接口**不需要令牌**，任何人都可以访问。
 线上服务默认不配置 `LECTOR_TOKEN`，此时上传、删除、预热/清理音频等管理写接口
@@ -82,17 +82,7 @@ uv run lector-server
 推荐在前面放一层反向代理（Caddy / nginx）负责 TLS，服务只监听回环地址：
 
 ```
-终端 ──https──▶ 反向代理 ──http──▶ lector.web:app (127.0.0.1:8000)
-```
-
-终端端只读书，通过独立请求头 `X-Lector-Client: terminal` 标识，不需要令牌：
-
-```bash
-# 一次性：环境变量
-LECTOR_URL=https://navydev.top/ebook uv run lector
-
-# 或者在书架屏按 c 交互式填写，之后记在 ~/.config/lector/reader.json
-uv run lector
+浏览器 ──https──▶ 反向代理 ──http──▶ lector.web:app (127.0.0.1:8000)
 ```
 
 `GET /api/v1/health` 不需要令牌，可用来探测服务是否活着。
@@ -106,15 +96,14 @@ uv run lector
 
 - 网页、静态资源和公开 API 拒绝明显的 `curl`、`wget`、`python-requests`、
   `httpx` 等命令行 User-Agent；这是降低脚本滥用的基础措施，不能替代鉴权。
-- 健康检查与带 `X-Lector-Client: terminal` 的官方终端客户端不受上述
-  User-Agent 拦截。
+- 健康检查不受上述 User-Agent 拦截；客户端标识头不提供放行例外。
 - 配置 `LECTOR_TOKEN` 后，带有效 Bearer token 的 CLI 同样放行。
 - 无有效 Bearer token 的 `POST`/`PUT`/`PATCH`/`DELETE` 必须带同源
   `Origin` 或 `Referer`（协议、主机、有效端口均须一致），且 `Sec-Fetch-Site` 不得为跨站。
   本机开发 CLI 可省略来源头；本机浏览器一旦携带来源头，也必须通过同源检查。
 - 响应统一带 CSP、`X-Frame-Options: SAMEORIGIN`、`nosniff`、Referrer Policy 与
   Permissions Policy。
-- 公开只读 API 允许终端客户端访问；需要管理写权限时使用 Bearer token。
+- 阅读接口向浏览器公开；需要管理写权限时使用 Bearer token。
 
 ---
 
@@ -469,9 +458,8 @@ uv run lector
 
 ## 5. 进度（可选）
 
-> **内置客户端不用这一节。** 网页端与终端端各自在本地记阅读位置
-> （网页 localStorage，终端本地缓存文件），互不干扰。这里的接口留给需要
-> 跨端同步的第三方客户端，或者只是想拿到"按字数加权的百分比"的场景。
+> **网页不使用服务端进度存储。** 阅读位置保存在浏览器 localStorage。
+> `GET`/`PUT /progress` 留给需要同步的第三方客户端；网页通过 `/percent` 换算按字数加权的百分比。
 
 ### 5.1 Progress
 
@@ -487,7 +475,7 @@ uv run lector
 ```
 
 - `percent` ∈ `[0, 1]`，全书进度（按字数加权）。
-- `updated_by` ∈ `web` | `terminal` | `api`。客户端通过请求头 `X-Lector-Client: web|terminal|api` 声明身份，缺省为 `api`。
+- `updated_by` ∈ `web` | `api`。请求头 `X-Lector-Client` 仅标记来源；`web` 返回 `web`，其余来源按 `api` 处理，不赋予访问权限。已有记录中的旧来源值读取时也归一化为 `api`，保留原游标及进度。
 - `device_label` 供"另一台设备正在读第 X 页"提示，可为空。
 
 ### `GET /api/v1/books/{book_id}/progress`
@@ -523,17 +511,10 @@ GET /api/v1/books/{book_id}/percent?chapter_id=c12&sentence_id=c12.b3.s0
 - `percent` ∈ `[0, 1]`，按字数加权。
 - `sentence_id` 不属于 `chapter_id` 时 `422 VALIDATION_ERROR`。
 
-### 各端各自记位置
+### 浏览器本地位置
 
-位置由客户端自己保存，服务端不参与：
-
-| 端 | 存在哪 | 内容 |
-| --- | --- | --- |
-| 网页 | 浏览器 `localStorage`（按书分开） | 游标、百分比、音色、性别、倍速 |
-| 终端 | `~/.config/lector/` 下的本地文件 | 游标、百分比、按书的倍速/性别/音色，以及服务器地址与令牌 |
-
-所以在终端读到哪不会把网页顶走，网页读到哪也不会影响终端。
-**不做**跨端接力；需要跨端同步的话，自己用上面的 `GET`/`PUT /progress` 接。
+网页按书将游标、百分比、音色、性别与倍速保存在浏览器 `localStorage`，不跨浏览器或设备同步。
+需要同步的第三方客户端可使用上面的 `GET`/`PUT /progress`。
 
 ---
 
@@ -592,24 +573,7 @@ GET /api/v1/books/{book_id}/percent?chapter_id=c12&sentence_id=c12.b3.s0
 
 ---
 
-## 8. 终端端用到的接口
-
-终端端复用同一套 API，仅额外依赖：
-
-| 用途 | 接口 |
-| --- | --- |
-| 拉书架 | `GET /api/v1/books` |
-| 拉章节 | `GET /api/v1/books/{id}/chapters/{cid}` |
-| 拉时间线 | `GET /api/v1/books/{id}/chapters/{cid}/timeline` |
-| 拉音频 | `GET /api/v1/books/{id}/audio/{sid}.mp3` |
-| 拉词边界 | `GET /api/v1/books/{id}/audio/{sid}.words` |
-
-终端端不写服务端书库，也不需要令牌。它**不做**流式播放：下载整句 MP3 到临时文件
-再交给系统播放器（`afplay`/`ffplay`/`aplay`），换取逐词高亮的精确控制。
-
----
-
-## 9. 变更规则
+## 8. 变更规则
 
 - 本文件是 API 的**单一事实来源**。新增端点、改字段、改错误码，先改本文件再改实现。
 - **向后兼容**：删除字段、改变字段类型、改变语义 → 必须升 `v2` 或提供迁移。
